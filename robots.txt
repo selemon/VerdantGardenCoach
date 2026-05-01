@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://verdantgarden.app/sitemap.xml
+Sitemap: https://verdantgardencoach.com/sitemap.xml
