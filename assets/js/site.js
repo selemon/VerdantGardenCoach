@@ -44,6 +44,59 @@ window.addEventListener("scroll", updateHeader, { passive: true });
 
 const revealNodes = document.querySelectorAll("[data-reveal]");
 
+const journeyStepLabels = {
+  1: "Spot",
+  2: "Design",
+  3: "Build",
+  4: "Plant",
+  5: "Care",
+  6: "Harvest",
+  7: "Next season",
+};
+
+const setJourneyStep = (node) => {
+  const step = Number(node.dataset.journeyNode);
+  const panel = node.closest(".journey-rail-panel");
+  if (!panel || !step) return;
+
+  panel.dataset.activeStep = String(step);
+  const input = node.querySelector(".journey-step-control");
+  if (input) input.checked = true;
+
+  panel.querySelectorAll("[data-journey-node]").forEach((stepNode) => {
+    stepNode.removeAttribute("aria-current");
+  });
+  node.setAttribute("aria-current", "step");
+
+  const activePreview = panel.querySelector(`.step-${step}`);
+  panel.querySelectorAll(".journey-preview").forEach((preview) => {
+    preview.setAttribute("aria-hidden", preview === activePreview ? "false" : "true");
+  });
+
+  const core = panel.querySelector("[data-core-current]");
+  if (core) {
+    core.style.animation = "none";
+    window.requestAnimationFrame(() => {
+      core.style.animation = "";
+    });
+  }
+
+  panel.querySelectorAll(".mini-rail i").forEach((dot, index) => {
+    dot.classList.toggle("active", index === step - 1);
+  });
+};
+
+document.querySelectorAll(".journey-rail-panel").forEach((panel) => {
+  const checkedInput = panel.querySelector(".journey-step-control:checked");
+  const activeNode = checkedInput?.closest("[data-journey-node]") || panel.querySelector("[data-journey-node]");
+  if (activeNode) setJourneyStep(activeNode);
+});
+
+document.addEventListener("change", (event) => {
+  if (!event.target.matches(".journey-step-control")) return;
+  setJourneyStep(event.target.closest("[data-journey-node]"));
+});
+
 if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver(
     (entries) => {
