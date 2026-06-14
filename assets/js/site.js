@@ -1,9 +1,88 @@
 const body = document.body;
 const page = body.dataset.page || "";
-const header = document.querySelector(".site-header");
+const header = document.querySelector(".site-header, .premium-header");
 const navToggle = document.querySelector("[data-nav-toggle]");
 const navLinks = document.querySelectorAll("[data-nav]");
 const yearNodes = document.querySelectorAll("[data-year]");
+const APP_LINKS = Object.freeze({
+  ios: "https://apps.apple.com/app/apple-store/id6763292986?pt=118675293&ct=launch_may2026_website&mt=8",
+  android: "https://play.google.com/store/apps/details?id=com.verdant.app.garden",
+});
+const TRACKING_PARAM_PATTERN =
+  /^(utm_[\w-]+|gclid|fbclid|ttclid|msclkid|ref|referrer|campaign|adgroup|creative|keyword|source)$/i;
+
+const buildStoreUrl = (platform, search = window.location.search) => {
+  const baseUrl = APP_LINKS[platform];
+  if (!baseUrl) return "";
+
+  try {
+    const url = new URL(baseUrl);
+    const incomingParams = new URLSearchParams(search);
+
+    incomingParams.forEach((value, key) => {
+      if (!value || url.searchParams.has(key) || !TRACKING_PARAM_PATTERN.test(key)) return;
+      url.searchParams.append(key, value);
+    });
+
+    return url.toString();
+  } catch {
+    return baseUrl;
+  }
+};
+
+const detectDeviceType = (nav = navigator) => {
+  const userAgent = nav.userAgent || nav.vendor || "";
+  const platform = nav.platform || "";
+  const maxTouchPoints = Number(nav.maxTouchPoints || 0);
+
+  if (/android/i.test(userAgent)) return "android";
+  if (/iPad|iPhone|iPod/i.test(userAgent)) return "ios";
+  if (platform === "MacIntel" && maxTouchPoints > 1) return "ios";
+
+  return "desktop";
+};
+
+const applyStoreLinks = () => {
+  document.querySelectorAll("[data-store-link]").forEach((link) => {
+    const platform = link.dataset.storeLink;
+    const storeUrl = buildStoreUrl(platform);
+    if (!storeUrl) return;
+    link.href = storeUrl;
+  });
+};
+
+const initDownloadPage = () => {
+  if (page !== "download") return;
+
+  const statusNode = document.querySelector("[data-download-status]");
+  const device = detectDeviceType();
+
+  if (device === "desktop") {
+    if (statusNode) statusNode.textContent = "Choose your app store.";
+    return;
+  }
+
+  const redirectUrl = buildStoreUrl(device);
+  if (!redirectUrl) {
+    if (statusNode) statusNode.textContent = "Choose your app store.";
+    return;
+  }
+
+  body.classList.add("is-redirecting");
+
+  try {
+    window.location.assign(redirectUrl);
+  } catch {
+    body.classList.remove("is-redirecting");
+    if (statusNode) statusNode.textContent = "Automatic redirect unavailable. Choose your app store below.";
+  }
+};
+
+window.VERDANT_APP_LINKS = APP_LINKS;
+window.VerdantDownloadPage = {
+  buildStoreUrl,
+  detectDeviceType,
+};
 
 navLinks.forEach((link) => {
   if (link.dataset.nav === page) {
@@ -26,7 +105,7 @@ if (navToggle) {
   });
 }
 
-document.querySelectorAll(".site-nav a").forEach((link) => {
+navLinks.forEach((link) => {
   link.addEventListener("click", () => {
     body.classList.remove("nav-open");
     if (navToggle) navToggle.setAttribute("aria-expanded", "false");
@@ -114,3 +193,6 @@ if ("IntersectionObserver" in window) {
 } else {
   revealNodes.forEach((node) => node.classList.add("is-visible"));
 }
+
+applyStoreLinks();
+initDownloadPage();
